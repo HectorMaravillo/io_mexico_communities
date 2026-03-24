@@ -6,56 +6,23 @@ from igraph import VertexClustering
 
 from time import time
 from igraph import Graph
+from csv import writer
 
 
 # ===========================================================
 # FUNCTIONS
 # ===========================================================
-def partition_initial(
-        g: Graph,
-        by: str) -> list[int]:
-    """
-    Generate an initial node partition for community detection.
 
-    Parameters
-    ----------
-    g : igraph.Graph
-        Input-output network.
-    by : {'country', 'activity', 'single'}
-        Criterion to assign initial group labels:
-        - 'country': group by country attribute.
-        - 'activity': group by activity attribute.
-        - 'single': assign each node to its own group (identity partition).
+def export_dictionary(dictionary, file_path):
+    with open(file_path, 'a', newline = '') as datos:
+        almacenar = writer(datos)
+        almacenar.writerow(dictionary.values())
 
-    Returns
-    -------
-    list of int
-        List of initial community labels for each node.
-        
-    Raises
-    ------
-    ValueError
-        If an invalid value is provided for `by`.
-    """
-    if by == 'country':
-        v_countries = g.vs["country"]
-        countries_id = {c: i for (i, c) in enumerate(set(v_countries))}
-        partition_init = [countries_id[v] for v in v_countries]
-    elif by == 'activity':
-        v_activities = g.vs['activity']
-        activities_id = {c: i for (i, c) in enumerate(set(v_activities))}
-        partition_init = [activities_id[v] for v in v_activities]
-    elif by == 'single':
-        return g.vs.indices
-    else:
-        raise ValueError(f"Invalid partitioning method: '{by}'")
-    return partition_init   
 
 def leiden_algorithm(
         g: Graph,
-        initial_by: str = 'single',
         seed: int = 1,
-        verbose=False):
+        verbose = False):
     """
     Run the Leiden community detection algorithm on a graph.
     
@@ -63,10 +30,11 @@ def leiden_algorithm(
     ----------
     g : igraph.Graph
         Input-output network.
-    initial_by : {'single', 'country', 'activity'}, optional
-        Method for initializing the node partition. Default is 'single'.
     seed : int, optional
         Random seed for reproducibility. Default is 1.
+    verbose : Boolean
+        If True, prints time execution.
+        Default is False.
     
     Returns
     -------
@@ -76,7 +44,8 @@ def leiden_algorithm(
         - t_final : float
             Execution time in seconds.
     """
-    initial = partition_initial(g, initial_by)
+    initial = g.vs.indices 
+
     if verbose:
         print(f'Calculating partition using Leiden Algorithm (seed: {seed})')
     t_initial = time()
@@ -91,8 +60,10 @@ def leiden_algorithm(
     t_final = time() - t_initial
     partition = VertexClustering(graph = g,
                                  membership = partition.membership,
-                                 modularity_params={"weights": g.es["weight"],
-                                        "directed": True})  
+                                 modularity_params={
+                                     "weights": g.es["weight"],
+                                     "directed": True
+                                     })  
     if verbose:
         print(f"Leiden algorithm completed in {t_final:.2f} seconds.")
     return partition, t_final
@@ -101,7 +72,7 @@ def louvain_algorithm(
         g: Graph,
         initial_by: str = 'single',
         seed: int = 1,
-        verbose=False):
+        verbose = True):
     """
     Run the Louvain community detection algorithm on a graph.
     
@@ -109,10 +80,11 @@ def louvain_algorithm(
     ----------
     g : igraph.Graph
         Input-output network.
-    initial_by : {'single', 'country', 'activity'}, optional
-        Method for initializing the node partition. Default is 'single'.
     seed : int, optional
         Random seed for reproducibility. Default is 1.
+    verbose : Boolean
+        If True, prints time execution.
+        Default is False.
     
     Returns
     -------
@@ -122,7 +94,7 @@ def louvain_algorithm(
         - t_final : float
             Execution time in seconds.
     """
-    initial = partition_initial(g, initial_by)
+    initial = g.vs.indices 
     if verbose:
         print('Calculating partition using Louvain Algorithm  (seed: {seed})')
     optimiser = la.Optimiser()
